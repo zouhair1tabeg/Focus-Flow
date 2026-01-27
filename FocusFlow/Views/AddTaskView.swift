@@ -1,0 +1,114 @@
+import SwiftUI
+import SwiftData
+
+struct AddTaskView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss // Pour fermer la fenêtre
+    
+    // États pour le formulaire
+    @State private var title: String = ""
+    @State private var details: String = ""
+    @State private var priority: Int = 2
+    @State private var duration: Int = 30
+    @State private var scheduledDate: Date = Date()
+    
+    @FocusState private var isTitleFocused: Bool // Pour gérer le focus sur Mac
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            Text("Nouvelle Tâche")
+                .font(.headline)
+            
+            VStack(alignment: .leading) {
+                Text("Titre")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField("Titre de la tâche", text: $title)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($isTitleFocused)
+                
+                Text("Détails")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 5)
+                TextField("Détails (optionnel)", text: $details)
+                    .textFieldStyle(.roundedBorder)
+            }
+            
+            VStack(alignment: .leading) {
+                Text("Priorité")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Picker("", selection: $priority) {
+                    Text("🔴 Crucial").tag(1)
+                    Text("🟠 Important").tag(2)
+                    Text("🔵 Secondaire").tag(3)
+                }
+                .pickerStyle(.segmented)
+            }
+            
+            HStack {
+                Stepper("\(duration) minutes", value: $duration, in: 5...120, step: 5)
+                Spacer()
+                DatePicker("Le", selection: $scheduledDate, displayedComponents: .date)
+                    .labelsHidden()
+            }
+            
+            Spacer()
+            
+            HStack {
+                Button("Annuler") {
+                    dismiss()
+                }
+                .keyboardShortcut(.escape, modifiers: [])
+                
+                Spacer()
+                
+                Button("Ajouter") {
+                    addNewTask()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(title.isEmpty)
+                .keyboardShortcut(.return, modifiers: [])
+            }
+            
+            Divider()
+            
+            Button("Remplir TEST (Debug)") {
+                title = "Ma tâche de test"
+                details = "Détails automatiques"
+                priority = 1
+                duration = 45
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(width: 400, height: 450)
+        .onAppear {
+            // Un petit délai assure que la fenêtre est bien prête à recevoir le focus
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                isTitleFocused = true
+            }
+        }
+    }
+    
+    private func addNewTask() {
+        print("DEBUG: Creation tâche: \(title)")
+        let newTask = TaskItem(
+            title: title,
+            details: details,
+            priority: priority,
+            estimatedDuration: duration,
+            scheduledDate: scheduledDate
+        )
+        modelContext.insert(newTask)
+        do {
+            try modelContext.save()
+            print("DEBUG: Sauvegarde OK")
+            dismiss()
+        } catch {
+            print("DEBUG: Erreur: \(error)")
+        }
+    }
+}

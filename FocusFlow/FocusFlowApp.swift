@@ -1,32 +1,48 @@
-//
-//  FocusFlowApp.swift
-//  FocusFlow
-//
-//  Created by zouhair on 27/1/2026.
-//
-
 import SwiftUI
 import SwiftData
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct FocusFlowApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    let container: ModelContainer
 
+    init() {
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            // Configuration pour iCloud / CloudKit (Focus sur la robustesse)
+            let config = ModelConfiguration(
+                allowsSave: true,
+                cloudKitDatabase: .automatic
+            )
+            container = try ModelContainer(for: TaskItem.self, Category.self, configurations: config)
+            
+            #if os(macOS)
+            NSApplication.shared.setActivationPolicy(.regular)
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            #endif
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            fatalError("Failed to initialize ModelContainer: \(error)")
         }
-    }()
+    }
 
     var body: some Scene {
+        // Fenêtre principale (iPhone & Mac)
         WindowGroup {
             ContentView()
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(container)
+
+        // Commande spécifique au Mac pour la barre de menu
+        #if os(macOS)
+        MenuBarExtra("Focus", systemImage: "target") {
+            MenuBarView()
+                .modelContainer(container)
+        }
+        .menuBarExtraStyle(.window) // Pour avoir une jolie fenêtre flottante
+        #endif
     }
 }
+
