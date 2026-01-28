@@ -52,18 +52,21 @@ struct AnalyticsView: View {
     @State private var showShareSheet = false
 
     func exportPDF() {
-        let renderer = ImageRenderer(content: self.body)
-        // Ideally we generate a specific PDF view.
-        // For simple MVP: Print logs or basic alert.
-        // To do real PDF: UIGraphicsPDFRenderer (UIKit) or ImageRenderer (SwiftUI 4).
+        let reportView = WeeklyReportView(tasks: tasks)
+        // Set fixed size for PDF context
+        let renderer = ImageRenderer(content: reportView)
         
-        let url = URL.documentsDirectory.appending(path: "FocusFlow_Report.pdf")
+        // Important: ImageRenderer requires a size. For PDF, mostly A4 (595x842)
+        renderer.proposedSize = ProposedViewSize(width: 595, height: 842)
+        
+        let url = URL.documentsDirectory.appending(path: "FocusFlow_Weekly_Report.pdf")
         
         renderer.render { size, context in
-            var box = CGRect(x: 0, y: 0, width: size.width, height: size.height)
+            var box = CGRect(x: 0, y: 0, width: 595, height: 842) // A4
             guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
             
             pdf.beginPDFPage(nil)
+            // Center content or draw at 0,0
             context(pdf)
             pdf.endPDFPage()
             pdf.closePDF()
@@ -71,6 +74,50 @@ struct AnalyticsView: View {
         
         pdfURL = url
         showShareSheet = true
+    }
+}
+
+struct WeeklyReportView: View {
+    let tasks: [TaskItem]
+    
+    var body: some View {
+        VStack(spacing: 30) {
+            Text("FocusFlow - Bilan Hebdomadaire")
+                .font(.largeTitle)
+                .bold()
+                .padding(.top, 40)
+            
+            Text("Généré le \(Date().formatted(date: .long, time: .omitted))")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            
+            // 1. Heatmap (Weekly)
+            VStack(alignment: .leading) {
+                Text("Productivité (Cette Semaine)")
+                    .font(.headline)
+                HeatmapView(tasks: tasks, days: 7)
+                    .frame(height: 150)
+            }
+            .padding()
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(12)
+            
+            // 2. Velocity
+            VStack(alignment: .leading) {
+                Text("Vélocité (Estimé vs Réel)")
+                    .font(.headline)
+                VelocityChartView(tasks: tasks)
+                    .frame(height: 250)
+            }
+            .padding()
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(12)
+            
+            Spacer()
+        }
+        .padding()
+        .frame(width: 595, height: 842) // Enforce A4 size
+        .background(Color.white)
     }
 }
 
