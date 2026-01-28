@@ -36,6 +36,12 @@ struct SidebarView: View {
                     }
                 }
             }
+            
+            Section {
+                 NavigationLink(value: "Settings") { // We will need to handle this value in ContentView navigation destination or just use a button
+                    Label("Gérer les catégories", systemImage: "gear")
+                }
+            }
         }
         .navigationTitle("FocusFlow")
         .toolbar {

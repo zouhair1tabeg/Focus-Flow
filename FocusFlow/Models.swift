@@ -10,12 +10,12 @@ final class TaskItem {
     var scheduledDate: Date = Date()
     var isCompleted: Bool = false
     var priority: Int = 2 // 1: Crucial, 2: Important, 3: Secondaire
-    var estimatedDuration: Int = 30 // En minutes
+    var estimatedDuration: Int? = 30 // En minutes (Optionnel)
     
     @Relationship(inverse: \Category.tasks)
     var category: Category?
 
-    init(title: String = "", details: String = "", priority: Int = 2, estimatedDuration: Int = 30, scheduledDate: Date = Date()) {
+    init(title: String = "", details: String = "", priority: Int = 2, estimatedDuration: Int? = 30, scheduledDate: Date = Date()) {
         self.id = UUID()
         self.title = title
         self.details = details

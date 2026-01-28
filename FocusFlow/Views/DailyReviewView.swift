@@ -18,12 +18,42 @@ struct DailyReviewView: View {
     var incompleteTasks: [TaskItem] {
         filteredTasks.filter { !$0.isCompleted }
     }
+
+    var productivityScore: Double {
+        let total = filteredTasks.count
+        if total == 0 { return 0 }
+        return Double(completedTasks.count) / Double(total)
+    }
     
     var body: some View {
         VStack {
             DatePicker("Bilan du :", selection: $selectedDate, displayedComponents: .date)
                 .datePickerStyle(.compact)
                 .padding()
+            
+            // Analytics
+            HStack {
+                Spacer()
+                VStack {
+                    Gauge(value: productivityScore, in: 0...1) {
+                        Text("Productivité")
+                            .font(.caption)
+                    } currentValueLabel: {
+                        Text("\(Int(productivityScore * 100))%")
+                            .font(.headline)
+                    }
+                    .gaugeStyle(.accessoryCircular)
+                    .tint(productivityScore >= 0.8 ? .green : (productivityScore >= 0.5 ? .orange : .red))
+                    .scaleEffect(1.5)
+                    .padding()
+                    
+                    Text(productivityMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(.bottom)
             
             List {
                 Section(header: Label("Tâches Terminées", systemImage: "checkmark.seal.fill").foregroundStyle(.green)) {
@@ -44,8 +74,21 @@ struct DailyReviewView: View {
                             HStack {
                                 TaskReviewRow(task: task)
                                 Spacer()
-                                Button("Reporter") {
-                                    postponeTask(task)
+                                Menu("Reporter") {
+                                    Button("Demain") {
+                                        postponeTask(task, to: Calendar.current.date(byAdding: .day, value: 1, to: Date())!)
+                                    }
+                                    Divider()
+                                    DatePicker(
+                                        "Choisir une date",
+                                        selection: Binding(
+                                            get: { task.scheduledDate },
+                                            set: { newDate in postponeTask(task, to: newDate) }
+                                        ),
+                                        in: Date()...,
+                                        displayedComponents: .date
+                                    )
+                                    .labelsHidden()
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
@@ -58,11 +101,15 @@ struct DailyReviewView: View {
         .navigationTitle("Bilan du jour")
     }
     
-    private func postponeTask(_ task: TaskItem) {
-        if let nextDay = Calendar.current.date(byAdding: .day, value: 1, to: task.scheduledDate) {
-            task.scheduledDate = nextDay
-            try? modelContext.save()
-        }
+    var productivityMessage: String {
+        if productivityScore >= 0.8 { return "Excellent travail ! 🔥" }
+        if productivityScore >= 0.5 { return "Pas mal, continue ! 💪" }
+        return "Allez, courage ! 🚀"
+    }
+    
+    private func postponeTask(_ task: TaskItem, to date: Date) {
+        task.scheduledDate = date
+        try? modelContext.save()
     }
 }
 

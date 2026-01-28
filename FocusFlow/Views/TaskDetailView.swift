@@ -53,7 +53,10 @@ struct TaskDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Stepper("\(task.estimatedDuration) min", value: $task.estimatedDuration, in: 5...480, step: 5)
+                Stepper("\((task.estimatedDuration ?? 0)) min", value: Binding(
+                    get: { task.estimatedDuration ?? 30 },
+                    set: { task.estimatedDuration = $0 }
+                ), in: 5...480, step: 5)
             }
             
             Spacer()
@@ -89,4 +92,3 @@ struct TaskDetailView: View {
         }
     }
 }
-

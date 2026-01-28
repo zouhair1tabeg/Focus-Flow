@@ -1,11 +1,21 @@
 import SwiftUI
 import SwiftData
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct TaskListView: View {
     let filter: String
     
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tasks: [TaskItem]
+    
+    @State private var showingAddTask = false
+    @State private var taskToDelete: TaskItem?
+    @State private var showingDeleteAlert = false
+    
+    // Calendar State
+    @State private var selectedDate: Date = Date()
     
     var sortedTasks: [TaskItem] {
         tasks.sorted { t1, t2 in
@@ -18,18 +28,14 @@ struct TaskListView: View {
             return t1.createdAt > t2.createdAt
         }
     }
-    
-    @State private var showingAddTask = false
-    @State private var taskToDelete: TaskItem?
-    @State private var showingDeleteAlert = false
 
     var filteredTasks: [TaskItem] {
         switch filter {
         case "Today":
             return sortedTasks.filter { Calendar.current.isDateInToday($0.scheduledDate) }
         case "Scheduled":
-            return sortedTasks.filter { 
-                Calendar.current.startOfDay(for: $0.scheduledDate) > Calendar.current.startOfDay(for: Date()) && !$0.isCompleted 
+            return sortedTasks.filter {
+                Calendar.current.isDate($0.scheduledDate, inSameDayAs: selectedDate)
             }
         case "Crucial":
             return sortedTasks.filter { $0.priority == 1 && !$0.isCompleted }
@@ -41,41 +47,66 @@ struct TaskListView: View {
     }
 
     var body: some View {
-        Group {
+        VStack {
+            if filter == "Scheduled" {
+                DatePicker(
+                    "Select Date",
+                    selection: $selectedDate,
+                    displayedComponents: [.date]
+                )
+                .datePickerStyle(.graphical)
+                .padding(.horizontal)
+            }
+            
             if filteredTasks.isEmpty {
                 ContentUnavailableView {
                     Label("Rien de prévu ?", systemImage: "checklist")
                 } description: {
-                    Text("Reste focus. Ajoute une tâche pour commencer.")
+                    Text(filter == "Scheduled" ? "Aucune tâche pour cette date." : "Reste focus. Ajoute une tâche pour commencer.")
                 }
             } else {
                 List {
                     ForEach(filteredTasks) { task in
-                        NavigationLink(value: task) {
-                            HStack {
-                                PriorityIndicator(priority: task.priority)
-                                VStack(alignment: .leading) {
-                                    Text(task.title)
-                                        .font(.headline)
-                                        .strikethrough(task.isCompleted)
-                                    if !task.details.isEmpty {
-                                        Text(task.details)
-                                            .font(.caption)
-                                            .lineLimit(1)
-                                            .foregroundStyle(.secondary)
+                        HStack {
+                            // Checkbox Button
+                            Button(action: {
+                                toggleTaskCompletion(task)
+                            }) {
+                                Image(systemName: task.isCompleted ? "checkmark.square.fill" : "square")
+                                    .font(.title2)
+                                    .foregroundStyle(task.isCompleted ? .gray : .accentColor)
+                            }
+                            .buttonStyle(.plain)
+                            
+                            NavigationLink(value: task) {
+                                HStack {
+                                    PriorityIndicator(priority: task.priority)
+                                    VStack(alignment: .leading) {
+                                        Text(task.title)
+                                            .font(.headline)
+                                            .strikethrough(task.isCompleted)
+                                            .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                                        if !task.details.isEmpty {
+                                            Text(task.details)
+                                                .font(.caption)
+                                                .lineLimit(1)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if let duration = task.estimatedDuration {
+                                             Text("\(duration) mins")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
-                                }
-                                Spacer()
-                                if task.isCompleted {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.green)
+                                    Spacer()
                                 }
                             }
+                            .disabled(task.isCompleted) // Optional: disable interaction if completed, or just style it
                         }
+                        .opacity(task.isCompleted ? 0.6 : 1.0)
                         .contextMenu {
                             Button(task.isCompleted ? "Marquer comme non terminée" : "Marquer comme terminée") {
-                                task.isCompleted.toggle()
-                                try? modelContext.save()
+                                toggleTaskCompletion(task)
                             }
                             
                             Divider()
@@ -87,13 +118,15 @@ struct TaskListView: View {
                                 Label("Supprimer", systemImage: "trash")
                             }
                         }
-                        .swipeActions {
-                            Button(task.isCompleted ? "Uncomplete" : "Complete") {
-                                task.isCompleted.toggle()
-                                try? modelContext.save()
+                        .swipeActions(edge: .leading) {
+                             Button(action: {
+                                toggleTaskCompletion(task)
+                            }) {
+                                Label(task.isCompleted ? "Uncomplete" : "Complete", systemImage: "checkmark")
                             }
                             .tint(task.isCompleted ? .gray : .green)
-                            
+                        }
+                        .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 taskToDelete = task
                                 showingDeleteAlert = true
@@ -132,6 +165,25 @@ struct TaskListView: View {
             Text("Voulez-vous vraiment supprimer '\(task.title)' ?")
         }
     }
+    
+    private func toggleTaskCompletion(_ task: TaskItem) {
+#if canImport(UIKit)
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.prepare()
+        generator.impactOccurred()
+#else
+        // Fallback for platforms without UIKit. Do nothing synchronously to avoid async in non-async context.
+        if #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, *) {
+            // In the future, consider using sensoryFeedback where available in a SwiftUI context.
+            _ = ()
+        }
+#endif
+        
+        withAnimation {
+            task.isCompleted.toggle()
+        }
+        try? modelContext.save()
+    }
 }
 
 struct PriorityIndicator: View {
@@ -152,3 +204,4 @@ struct PriorityIndicator: View {
         }
     }
 }
+

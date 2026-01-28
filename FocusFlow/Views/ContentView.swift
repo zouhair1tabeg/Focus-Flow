@@ -8,16 +8,22 @@ struct ContentView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(selectedFilter: $selectedFilter)
         } detail: {
-            if let filter = selectedFilter {
-                if filter == "Review" {
-                    DailyReviewView()
+            NavigationStack {
+                if let filter = selectedFilter {
+                    if filter == "Review" {
+                        DailyReviewView()
+                    } else if filter == "Settings" {
+                        CategorySettingsView()
+                    } else if filter == "Scheduled" {
+                        CalendarView()
+                    } else {
+                        TaskListView(filter: filter)
+                    }
                 } else {
-                    TaskListView(filter: filter)
+                    Text("Select a filter")
+                        .font(.largeTitle)
+                        .foregroundStyle(.secondary)
                 }
-            } else {
-                Text("Select a filter")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
             }
         }
     }

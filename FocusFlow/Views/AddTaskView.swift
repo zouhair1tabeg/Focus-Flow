@@ -5,14 +5,27 @@ struct AddTaskView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss // Pour fermer la fenêtre
     
+    var initialDate: Date? // Optional initial date
+    
     // États pour le formulaire
     @State private var title: String = ""
     @State private var details: String = ""
     @State private var priority: Int = 2
+    @State private var hasDuration: Bool = true
     @State private var duration: Int = 30
     @State private var scheduledDate: Date = Date()
     
     @FocusState private var isTitleFocused: Bool // Pour gérer le focus sur Mac
+    
+    // Custom init to handle the optional date
+    init(date: Date? = nil) {
+        self.initialDate = date
+        // Note: we can't assign to @State property wrapper directly in init easily without using _scheduledDate = State(initialValue: ...)
+        // A cleaner SwiftUI way is to use onAppear to set it if needed, or initialize the State backing storage:
+        if let date = date {
+            _scheduledDate = State(initialValue: date)
+        }
+    }
     
     var body: some View {
         VStack(spacing: 20) {
@@ -48,7 +61,16 @@ struct AddTaskView: View {
             }
             
             HStack {
-                Stepper("\(duration) minutes", value: $duration, in: 5...120, step: 5)
+                Toggle("Définir une durée", isOn: $hasDuration)
+                    .labelsHidden()
+                    
+                if hasDuration {
+                    Stepper("\(duration) minutes", value: $duration, in: 5...120, step: 5)
+                } else {
+                    Text("Pas de durée")
+                        .foregroundStyle(.secondary)
+                }
+                
                 Spacer()
                 DatePicker("Le", selection: $scheduledDate, displayedComponents: .date)
                     .labelsHidden()
@@ -71,17 +93,6 @@ struct AddTaskView: View {
                 .disabled(title.isEmpty)
                 .keyboardShortcut(.return, modifiers: [])
             }
-            
-            Divider()
-            
-            Button("Remplir TEST (Debug)") {
-                title = "Ma tâche de test"
-                details = "Détails automatiques"
-                priority = 1
-                duration = 45
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
         }
         .padding()
         .frame(width: 400, height: 450)
@@ -99,7 +110,7 @@ struct AddTaskView: View {
             title: title,
             details: details,
             priority: priority,
-            estimatedDuration: duration,
+            estimatedDuration: hasDuration ? duration : nil,
             scheduledDate: scheduledDate
         )
         modelContext.insert(newTask)
