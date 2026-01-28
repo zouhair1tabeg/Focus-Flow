@@ -40,14 +40,14 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 
                 let content = UNMutableNotificationContent()
                 content.title = task.title
-                content.body = "Rappel pour votre tâche prioritaire."
+                content.body = String(localized: "notification_body_default")
                 content.sound = .default
                 
                 // Customize body based on priority if needed
                 switch task.priority {
-                case 1: content.body = "⚠️ C'est l'heure : \(task.title) (Crucial)"
-                case 2: content.body = "Rappel : \(task.title)"
-                default: content.body = "À faire : \(task.title)"
+                case 1: content.body = String(localized: "notification_body_crucial \(task.title)")
+                case 2: content.body = String(localized: "notification_body_important \(task.title)")
+                default: content.body = String(localized: "notification_body_secondary \(task.title)")
                 }
                 
                 let dateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: task.scheduledDate)
@@ -76,8 +76,8 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     
     func schedulePrayerNotification(prayerName: String, date: Date, playSound: Bool) {
         let content = UNMutableNotificationContent()
-        content.title = "Heure de la prière"
-        content.body = "C'est l'heure de \(prayerName)"
+        content.title = String(localized: "notification_prayer_title")
+        content.body = String(localized: "notification_prayer_body \(prayerName)")
         
         if playSound {
             if Bundle.main.path(forResource: "adhan", ofType: "mp3") != nil {

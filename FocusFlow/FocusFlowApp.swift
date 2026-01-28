@@ -63,11 +63,13 @@ struct FocusFlowApp: App {
             ContentView()
         }
         .modelContainer(container)
+        .environment(\.locale, Locale(identifier: "fr"))
 
         #if os(macOS)
         MenuBarExtra("Focus", systemImage: "target") {
             MenuBarView()
                 .modelContainer(container)
+                .environment(\.locale, Locale(identifier: "fr"))
         }
         .menuBarExtraStyle(.window)
         #endif

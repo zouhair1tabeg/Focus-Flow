@@ -30,55 +30,55 @@ struct AddTaskView: View {
     
     var body: some View {
         VStack(spacing: 20) {
-            Text("Nouvelle Tâche")
+            Text("add_task_header")
                 .font(.headline)
             
             VStack(alignment: .leading) {
-                Text("Titre")
+                Text("add_task_label_title")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("Titre de la tâche", text: $title)
+                TextField("add_task_placeholder_title", text: $title)
                     .textFieldStyle(.roundedBorder)
                     .focused($isTitleFocused)
                 
-                Text("Détails")
+                Text("add_task_label_details")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
-                TextField("Détails (optionnel)", text: $details)
+                TextField("add_task_placeholder_details", text: $details)
                     .textFieldStyle(.roundedBorder)
             }
             
             VStack(alignment: .leading) {
-                Text("Priorité")
+                Text("add_task_label_priority")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Picker("", selection: $priority) {
-                    Text("🔴 Crucial").tag(1)
-                    Text("🟠 Important").tag(2)
-                    Text("🔵 Secondaire").tag(3)
+                    Text("🔴 priority_crucial").tag(1)
+                    Text("🟠 priority_important").tag(2)
+                    Text("🔵 priority_secondary").tag(3)
                 }
                 .pickerStyle(.segmented)
             }
             
             HStack {
-                Toggle("Définir une durée", isOn: $hasDuration)
+                Toggle("add_task_toggle_duration", isOn: $hasDuration)
                     .labelsHidden()
                     
                 if hasDuration {
-                    Stepper("\(duration) minutes", value: $duration, in: 5...120, step: 5)
+                    Stepper("\(duration) unit_minutes", value: $duration, in: 5...120, step: 5)
                 } else {
-                    Text("Pas de durée")
+                    Text("add_task_duration_none")
                         .foregroundStyle(.secondary)
                 }
                 
                 Spacer()
                 
-                VStack(alignment: .trailing) {
-                    Toggle("Définir une heure", isOn: $hasTime)
+                HStack { // Changed to HStack for better layout of time toggle
+                    Toggle("add_task_toggle_time", isOn: $hasTime)
                         .labelsHidden()
                     
-                    DatePicker("Le", selection: $scheduledDate, displayedComponents: hasTime ? [.date, .hourAndMinute] : .date)
+                    DatePicker("add_task_label_date", selection: $scheduledDate, displayedComponents: hasTime ? [.date, .hourAndMinute] : .date)
                         .labelsHidden()
                 }
             }
@@ -86,14 +86,14 @@ struct AddTaskView: View {
             Spacer()
             
             HStack {
-                Button("Annuler") {
+                Button("add_task_button_cancel") {
                     dismiss()
                 }
                 .keyboardShortcut(.escape, modifiers: [])
                 
                 Spacer()
                 
-                Button("Ajouter") {
+                Button("add_task_button_save") {
                     addNewTask()
                 }
                 .buttonStyle(.borderedProminent)

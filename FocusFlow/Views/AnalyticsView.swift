@@ -10,7 +10,7 @@ struct AnalyticsView: View {
             VStack(spacing: 30) {
                 // 1. Heatmap (Weekly)
                 VStack(alignment: .leading) {
-                    Text("Productivité (Cette Semaine)")
+                    Text("analytics_heatmap_title_weekly")
                         .font(.headline)
                     HeatmapView(tasks: tasks, days: 7)
                         .frame(height: 100)
@@ -21,7 +21,7 @@ struct AnalyticsView: View {
                 
                 // 2. Velocity
                 VStack(alignment: .leading) {
-                    Text("Vélocité (Estimé vs Réel)")
+                    Text("analytics_velocity_title")
                         .font(.headline)
                     VelocityChartView(tasks: tasks)
                         .frame(height: 250)
@@ -32,7 +32,7 @@ struct AnalyticsView: View {
                 
                 // 3. Export PDF
                 Button(action: exportPDF) {
-                    Label("Exporter le Bilan PDF", systemImage: "doc.text.fill")
+                    Label("analytics_export_button", systemImage: "doc.text.fill")
                         .frame(maxWidth: .infinity)
                         .padding()
                 }
@@ -46,10 +46,10 @@ struct AnalyticsView: View {
                 ShareSheet(activityItems: [url])
             }
         }
-        .alert("Bilan Vide", isPresented: $showEmptyAlert) {
-            Button("OK", role: .cancel) { }
+        .alert("analytics_alert_empty_title", isPresented: $showEmptyAlert) {
+            Button("generic_ok", role: .cancel) { }
         } message: {
-            Text("Aucune donnée à exporter pour cette semaine.")
+            Text("analytics_alert_empty_message")
         }
     }
     
@@ -63,11 +63,12 @@ struct AnalyticsView: View {
             return
         }
         
+        // Force French for Report
+        let reportLocale = Locale(identifier: "fr")
         let reportView = WeeklyReportView(tasks: tasks)
-        // Set fixed size for PDF context
+            .environment(\.locale, reportLocale)
+            
         let renderer = ImageRenderer(content: reportView)
-        
-        // Important: ImageRenderer requires a size. For PDF, mostly A4 (595x842)
         renderer.proposedSize = ProposedViewSize(width: 595, height: 842)
         
         let url = URL.documentsDirectory.appending(path: "FocusFlow_Weekly_Report.pdf")
@@ -77,7 +78,6 @@ struct AnalyticsView: View {
             guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
             
             pdf.beginPDFPage(nil)
-            // Center content or draw at 0,0
             context(pdf)
             pdf.endPDFPage()
             pdf.closePDF()
@@ -93,18 +93,18 @@ struct WeeklyReportView: View {
     
     var body: some View {
         VStack(spacing: 30) {
-            Text("FocusFlow - Bilan Hebdomadaire")
+            Text("analytics_report_title")
                 .font(.largeTitle)
                 .bold()
                 .padding(.top, 40)
             
-            Text("Généré le \(Date().formatted(date: .long, time: .omitted))")
+            Text("analytics_generated_on \(Date().formatted(date: .long, time: .omitted))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             
             // 1. Heatmap (Weekly)
             VStack(alignment: .leading) {
-                Text("Productivité (Cette Semaine)")
+                Text("analytics_heatmap_title_weekly")
                     .font(.headline)
                 HeatmapView(tasks: tasks, days: 7)
                     .frame(height: 150)
@@ -115,7 +115,7 @@ struct WeeklyReportView: View {
             
             // 2. Velocity
             VStack(alignment: .leading) {
-                Text("Vélocité (Estimé vs Réel)")
+                Text("analytics_velocity_title")
                     .font(.headline)
                 VelocityChartView(tasks: tasks)
                     .frame(height: 250)
@@ -132,7 +132,6 @@ struct WeeklyReportView: View {
     }
 }
 
-// ShareSheet Wrapper
 struct ShareSheet: UIViewControllerRepresentable {
     var activityItems: [Any]
     var applicationActivities: [UIActivity]? = nil
@@ -148,10 +147,16 @@ struct ShareSheet: UIViewControllerRepresentable {
 struct HeatmapView: View {
     let tasks: [TaskItem]
     var days: Int = 365
+    @Environment(\.locale) var locale
+    
+    var calendar: Calendar {
+        var cal = Calendar.current
+        cal.locale = locale
+        return cal
+    }
     
     // Prepare data: Array of (Date, Count of Crucial Tasks)
     var data: [(date: Date, count: Int)] {
-        let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let startDate = calendar.date(byAdding: .day, value: -days, to: today)!
         
@@ -164,8 +169,6 @@ struct HeatmapView: View {
             calendar.startOfDay(for: task.scheduledDate)
         }
         
-        // Ensure we show all days even if 0 count?
-        // For a week, it's nice to see empty days.
         var result: [(date: Date, count: Int)] = []
         for i in 0..<days {
              if let date = calendar.date(byAdding: .day, value: -i, to: today) {
@@ -181,18 +184,23 @@ struct HeatmapView: View {
         Chart(data, id: \.date) { item in
             RectangleMark(
                 x: .value("Date", item.date, unit: .day),
-                y: .value("Day", weekday(for: item.date)) // Just 1 row or weekday to make a github grid?
-                // GitHub grid: X=Week, Y=Weekday.
+                y: .value("Day", weekday(for: item.date))
             )
             .foregroundStyle(Color.green.opacity(Double(item.count) * 0.2 + 0.1))
         }
-        // Simplified "Bar Code" style if Grid is hard in Charts without explicit Week calculation
-        // Let's try to emulate GitHub Grid:
-        // X = Week Number, Y = Weekday
+        .chartXAxis {
+            AxisMarks(values: .automatic) { value in
+                AxisGridLine()
+                AxisTick()
+                if let date = value.as(Date.self) {
+                     AxisValueLabel(format: Date.FormatStyle(date: .numeric, time: .omitted).locale(locale))
+                }
+            }
+        }
     }
     
     func weekday(for date: Date) -> Int {
-        Calendar.current.component(.weekday, from: date)
+        calendar.component(.weekday, from: date)
     }
 }
 
@@ -207,19 +215,18 @@ struct VelocityChartView: View {
     var body: some View {
         Chart(data) { task in
             BarMark(
-                x: .value("Tâche", task.title),
-                y: .value("Durée", task.estimatedDuration ?? 0)
+                x: .value("analytics_axis_task", task.title),
+                y: .value("analytics_axis_duration", task.estimatedDuration ?? 0)
             )
             .foregroundStyle(.blue)
-            .position(by: .value("Type", "Estimé"))
+            .position(by: .value("Type", "analytics_legend_estimated"))
             
             BarMark(
-                x: .value("Tâche", task.title),
-                y: .value("Durée", task.actualDuration ?? 0)
+                x: .value("analytics_axis_task", task.title),
+                y: .value("analytics_axis_duration", task.actualDuration ?? 0)
             )
             .foregroundStyle(.pink)
-            .position(by: .value("Type", "Réel"))
+            .position(by: .value("Type", "analytics_legend_actual"))
         }
     }
 }
-

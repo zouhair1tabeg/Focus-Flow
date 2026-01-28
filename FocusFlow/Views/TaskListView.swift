@@ -80,9 +80,9 @@ struct TaskListView: View {
             
             if filteredTasks.isEmpty {
                 ContentUnavailableView {
-                    Label("Rien de prévu ?", systemImage: "checklist")
+                    Label("task_list_empty_title", systemImage: "checklist")
                 } description: {
-                    Text(filter == "Scheduled" ? "Aucune tâche pour cette date." : "Reste focus. Ajoute une tâche pour commencer.")
+                    Text(filter == "Scheduled" ? "task_list_empty_scheduled_desc" : "task_list_empty_desc")
                 }
             } else {
                 List {
@@ -121,7 +121,7 @@ struct TaskListView: View {
                                                 .foregroundStyle(.secondary)
                                         }
                                         if let duration = task.estimatedDuration {
-                                             Text("\(duration) mins")
+                                             Text("\(duration) unit_minutes")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         }
@@ -133,7 +133,7 @@ struct TaskListView: View {
                         }
                         .opacity(task.isCompleted ? 0.6 : 1.0)
                         .contextMenu {
-                            Button(task.isCompleted ? "Marquer comme non terminée" : "Marquer comme terminée") {
+                            Button(task.isCompleted ? "task_action_mark_incomplete" : "task_action_mark_complete") {
                                 toggleTaskCompletion(task)
                             }
                             
@@ -143,14 +143,14 @@ struct TaskListView: View {
                                 taskToDelete = task
                                 showingDeleteAlert = true
                             } label: {
-                                Label("Supprimer", systemImage: "trash")
+                                Label("task_action_delete", systemImage: "trash")
                             }
                         }
                         .swipeActions(edge: .leading) {
                              Button(action: {
                                 toggleTaskCompletion(task)
                             }) {
-                                Label(task.isCompleted ? "Uncomplete" : "Complete", systemImage: "checkmark")
+                                Label(task.isCompleted ? "task_action_mark_incomplete" : "task_action_mark_complete", systemImage: "checkmark")
                             }
                             .tint(task.isCompleted ? .gray : .green)
                         }
@@ -159,7 +159,7 @@ struct TaskListView: View {
                                 taskToDelete = task
                                 showingDeleteAlert = true
                             } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label("task_action_delete", systemImage: "trash")
                             }
                         }
                     }
@@ -173,7 +173,7 @@ struct TaskListView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(action: { showingAddTask = true }) {
-                    Label("Add Task", systemImage: "plus")
+                    Label("task_list_add_button", systemImage: "plus")
                 }
             }
         }
@@ -183,20 +183,22 @@ struct TaskListView: View {
         .navigationDestination(for: TaskItem.self) { task in
             TaskDetailView(task: task)
         }
-        .alert("Supprimer la tâche ?", isPresented: $showingDeleteAlert, presenting: taskToDelete) { task in
-            Button("Annuler", role: .cancel) { }
-            Button("Supprimer", role: .destructive) {
+        .alert("alert_delete_task_title", isPresented: $showingDeleteAlert, presenting: taskToDelete) { task in
+            Button("generic_cancel", role: .cancel) { }
+            Button("task_action_delete", role: .destructive) {
                 NotificationManager.shared.cancelNotification(for: task)
                 modelContext.delete(task)
                 try? modelContext.save()
             }
         } message: { task in
-            Text("Voulez-vous vraiment supprimer '\(task.title)' ?")
+            // For parameter interpolation in localized strings, we need a different approach or just partial localization for now.
+            // Simplified: "Voulez-vous vraiment supprimer cette tâche ?" (generic)
+            Text("alert_delete_task_message")
         }
-        .alert("Tâche Bloquée", isPresented: $showingDependencyAlert, presenting: blockingTask) { task in
-            Button("OK", role: .cancel) { }
+        .alert("alert_dependency_title", isPresented: $showingDependencyAlert, presenting: blockingTask) { task in
+            Button("generic_ok", role: .cancel) { }
         } message: { task in
-            Text("Impossible de terminer '\(task.title)' car certaines sous-tâches ne sont pas terminées.")
+            Text("alert_dependency_message")
         }
     }
     

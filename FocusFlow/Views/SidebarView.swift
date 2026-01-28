@@ -25,12 +25,12 @@ struct SidebarView: View {
                             .foregroundStyle(.primary)
                         
                         HStack {
-                            Text("XP: \(progress.totalXP)")
+                            Text("gamification_xp \(progress.totalXP)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Spacer()
                             if progress.currentStreak > 0 {
-                                Text("🔥 \(progress.currentStreak) jours")
+                                Text("🔥 \(progress.currentStreak) unit_days")
                                     .font(.caption)
                                     .bold()
                                     .foregroundStyle(.orange)
@@ -55,7 +55,7 @@ struct SidebarView: View {
                     }
                     .padding(.vertical, 4)
                 } else {
-                    Text("Loading Profile...")
+                    Text("gamification_loading")
                         .font(.caption)
                         .onAppear {
                             if userProgressRecords.isEmpty {
@@ -67,29 +67,29 @@ struct SidebarView: View {
             
             Section("Filters") {
                 NavigationLink(value: "Today") {
-                    Label("Aujourd'hui", systemImage: "sun.max")
+                    Label("sidebar_filter_today", systemImage: "sun.max")
                 }
                 NavigationLink(value: "Scheduled") {
-                    Label("Planifié", systemImage: "calendar.badge.clock")
+                    Label("sidebar_filter_scheduled", systemImage: "calendar.badge.clock")
                 }
                 NavigationLink(value: "Review") {
-                    Label("Bilan du jour", systemImage: "checklist.checked")
+                    Label("sidebar_filter_review", systemImage: "checklist.checked")
                 }
                 NavigationLink(value: "Crucial") {
-                    Label("Crucial", systemImage: "exclamationmark.3")
+                    Label("sidebar_filter_crucial", systemImage: "exclamationmark.3")
                 }
                 NavigationLink(value: "All") {
-                    Label("Toutes les tâches", systemImage: "tray.full")
+                    Label("sidebar_filter_all", systemImage: "tray.full")
                 }
                 NavigationLink(value: "Prayers") {
-                    Label("Horaires de Prière", systemImage: "moon.stars.fill")
+                    Label("sidebar_filter_prayers", systemImage: "moon.stars.fill")
                 }
                 NavigationLink(value: "Analytics") {
-                    Label("Analyses", systemImage: "chart.bar.xaxis")
+                    Label("sidebar_filter_analytics", systemImage: "chart.bar.xaxis")
                 }
             }
             
-            Section("Catégories") {
+            Section("sidebar_section_categories") {
                 ForEach(categories) { category in
                     NavigationLink(value: category.name) {
                         Label(category.name, systemImage: "folder")
@@ -100,7 +100,7 @@ struct SidebarView: View {
             
             Section {
                  NavigationLink(value: "Settings") { // We will need to handle this value in ContentView navigation destination or just use a button
-                    Label("Gérer les catégories", systemImage: "gear")
+                    Label("sidebar_settings_manage", systemImage: "gear")
                 }
             }
         }

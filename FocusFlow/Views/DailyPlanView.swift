@@ -27,10 +27,10 @@ struct DailyPlanView: View {
     var body: some View {
         List {
             if dailyTasks.isEmpty {
-                 ContentUnavailableView {
-                    Label("Aucune tâche", systemImage: "list.clipboard")
+                ContentUnavailableView {
+                    Label("daily_empty_title", systemImage: "list.clipboard")
                 } description: {
-                    Text("Aucune tâche prévue pour le \(date.formatted(date: .abbreviated, time: .omitted))")
+                    Text("daily_empty_desc \(date.formatted(date: .abbreviated, time: .omitted))")
                 }
             } else {
                 ForEach(dailyTasks) { task in
@@ -84,26 +84,26 @@ struct DailyPlanView: View {
                 }
             }
         }
-        .navigationTitle("Tâches du \(date.formatted(date: .abbreviated, time: .omitted))")
+        .navigationTitle("daily_header_title \(date.formatted(date: .abbreviated, time: .omitted))")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(action: { showingAddTask = true }) {
-                    Label("Add Task", systemImage: "plus")
+                    Label("task_list_add_button", systemImage: "plus")
                 }
             }
         }
         .sheet(isPresented: $showingAddTask) {
             AddTaskView(date: date)
         }
-        .alert("Supprimer la tâche ?", isPresented: $showingDeleteAlert, presenting: taskToDelete) { task in
-            Button("Annuler", role: .cancel) { }
-            Button("Supprimer", role: .destructive) {
+        .alert("alert_delete_task_title", isPresented: $showingDeleteAlert, presenting: taskToDelete) { task in
+            Button("generic_cancel", role: .cancel) { }
+            Button("task_action_delete", role: .destructive) {
                 NotificationManager.shared.cancelNotification(for: task)
                 modelContext.delete(task)
                 try? modelContext.save()
             }
         } message: { task in
-            Text("Voulez-vous vraiment supprimer '\(task.title)' ?")
+             Text("alert_delete_task_message")
         }
     }
     

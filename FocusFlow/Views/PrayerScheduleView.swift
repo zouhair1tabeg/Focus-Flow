@@ -22,13 +22,13 @@ struct PrayerScheduleView: View {
     var body: some View {
         VStack {
             if isLoading {
-                ProgressView("Chargement des horaires...")
+                ProgressView("prayer_loading")
             } else if let error = errorMessage {
                 ContentUnavailableView {
-                    Label("Erreur", systemImage: "exclamationmark.triangle")
+                    Label("generic_error", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(error)
-                    Button("Réessayer") {
+                    Button("generic_retry") {
                         locationManager.requestLocation()
                     }
                 }
@@ -38,7 +38,7 @@ struct PrayerScheduleView: View {
                     if let nextPrayer = getNextPrayer() {
                         Section {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("Prochaine Prière")
+                                Text("prayer_next_title")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 HStack {
@@ -52,7 +52,7 @@ struct PrayerScheduleView: View {
                         }
                     }
                     
-                    Section("Horaires Aujourd'hui") {
+                    Section("prayer_today_section") {
                         ForEach(prayers) { prayer in
                             PrayerRow(prayer: prayer, isCompleted: isCompleted(prayer), notifyBinding: binding(for: prayer)) {
                                 toggleCompletion(prayer)
@@ -62,7 +62,7 @@ struct PrayerScheduleView: View {
                 }
             }
         }
-        .navigationTitle("Prières")
+        .navigationTitle("sidebar_filter_prayers")
         .onAppear {
             locationManager.requestLocation()
         }
@@ -73,7 +73,7 @@ struct PrayerScheduleView: View {
         }
         .onChange(of: locationManager.authorizationStatus) { _, status in
             if status == .denied {
-                errorMessage = "Veuillez autoriser la localisation dans les réglages."
+                errorMessage = String(localized: "prayer_error_location")
             }
         }
     }
@@ -214,7 +214,7 @@ struct CountdownView: View {
             let seconds = Int(diff) % 60
             timeString = String(format: "-%02d:%02d:%02d", hours, minutes, seconds)
         } else {
-            timeString = "Maintenant"
+            timeString = String(localized: "prayer_now")
         }
     }
 }
