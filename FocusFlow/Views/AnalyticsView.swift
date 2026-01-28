@@ -8,12 +8,12 @@ struct AnalyticsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 30) {
-                // 1. Heatmap
+                // 1. Heatmap (Weekly)
                 VStack(alignment: .leading) {
-                    Text("Productivité (12 derniers mois)")
+                    Text("Productivité (Cette Semaine)")
                         .font(.headline)
-                    HeatmapView(tasks: tasks)
-                        .frame(height: 200)
+                    HeatmapView(tasks: tasks, days: 7)
+                        .frame(height: 100)
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
@@ -89,14 +89,34 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 struct HeatmapView: View {
     let tasks: [TaskItem]
+    var days: Int = 365
     
     // Prepare data: Array of (Date, Count of Crucial Tasks)
     var data: [(date: Date, count: Int)] {
-        let crucialTasks = tasks.filter { $0.isCompleted && $0.priority == 1 }
-        let grouped = Dictionary(grouping: crucialTasks) { task in
-            Calendar.current.startOfDay(for: task.scheduledDate)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let startDate = calendar.date(byAdding: .day, value: -days, to: today)!
+        
+        let filteredTasks = tasks.filter { 
+            let taskDate = calendar.startOfDay(for: $0.scheduledDate)
+            return $0.isCompleted && $0.priority == 1 && taskDate >= startDate
         }
-        return grouped.map { (key, value) in (key, value.count) }.sorted { $0.date < $1.date }
+        
+        let grouped = Dictionary(grouping: filteredTasks) { task in
+            calendar.startOfDay(for: task.scheduledDate)
+        }
+        
+        // Ensure we show all days even if 0 count?
+        // For a week, it's nice to see empty days.
+        var result: [(date: Date, count: Int)] = []
+        for i in 0..<days {
+             if let date = calendar.date(byAdding: .day, value: -i, to: today) {
+                 let count = grouped[date]?.count ?? 0
+                 result.append((date, count))
+             }
+        }
+        
+        return result.sorted { $0.date < $1.date }
     }
     
     var body: some View {
