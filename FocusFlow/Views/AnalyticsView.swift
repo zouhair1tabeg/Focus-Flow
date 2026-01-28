@@ -41,11 +41,13 @@ struct AnalyticsView: View {
             .padding()
         }
         .navigationTitle("Analyses")
+        #if os(iOS)
         .sheet(isPresented: $showShareSheet) {
             if let url = pdfURL {
                 ShareSheet(activityItems: [url])
             }
         }
+        #endif
         .alert("analytics_alert_empty_title", isPresented: $showEmptyAlert) {
             Button("generic_ok", role: .cancel) { }
         } message: {
@@ -84,7 +86,11 @@ struct AnalyticsView: View {
         }
         
         pdfURL = url
+        #if os(iOS)
         showShareSheet = true
+        #elseif os(macOS)
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+        #endif
     }
 }
 
@@ -132,6 +138,7 @@ struct WeeklyReportView: View {
     }
 }
 
+#if os(iOS)
 struct ShareSheet: UIViewControllerRepresentable {
     var activityItems: [Any]
     var applicationActivities: [UIActivity]? = nil
@@ -143,6 +150,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+#endif
 
 struct HeatmapView: View {
     let tasks: [TaskItem]
