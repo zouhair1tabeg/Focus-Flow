@@ -82,10 +82,18 @@ struct TaskListView: View {
                                 HStack {
                                     PriorityIndicator(priority: task.priority)
                                     VStack(alignment: .leading) {
-                                        Text(task.title)
-                                            .font(.headline)
-                                            .strikethrough(task.isCompleted)
-                                            .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                                        HStack {
+                                            Text(task.title)
+                                                .font(.headline)
+                                                .strikethrough(task.isCompleted)
+                                                .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                                            
+                                            if task.hasTime {
+                                                Text(task.scheduledDate, style: .time)
+                                                    .font(.subheadline)
+                                                    .foregroundStyle(task.scheduledDate < Date() && !task.isCompleted ? .red : .secondary)
+                                            }
+                                        }
                                         if !task.details.isEmpty {
                                             Text(task.details)
                                                 .font(.caption)
@@ -158,6 +166,7 @@ struct TaskListView: View {
         .alert("Supprimer la tâche ?", isPresented: $showingDeleteAlert, presenting: taskToDelete) { task in
             Button("Annuler", role: .cancel) { }
             Button("Supprimer", role: .destructive) {
+                NotificationManager.shared.cancelNotification(for: task)
                 modelContext.delete(task)
                 try? modelContext.save()
             }
@@ -182,6 +191,11 @@ struct TaskListView: View {
         withAnimation {
             task.isCompleted.toggle()
         }
+        
+        if task.isCompleted {
+            NotificationManager.shared.cancelNotification(for: task)
+        }
+        
         try? modelContext.save()
     }
 }

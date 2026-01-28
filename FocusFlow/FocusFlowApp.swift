@@ -50,6 +50,9 @@ struct FocusFlowApp: App {
                 NSApp.activate(ignoringOtherApps: true)
             }
             #endif
+            
+            // Initialize Notification Manager to set delegate
+            _ = NotificationManager.shared
         } catch {
             fatalError("Failed to initialize ModelContainer: \(error)")
         }

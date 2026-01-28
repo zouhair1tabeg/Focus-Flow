@@ -14,7 +14,7 @@ public struct FocusFlowActivityAttributes {
     }
 }
 
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && (os(iOS) || os(watchOS) || os(visionOS))
 @available(iOS 16.1, watchOS 10.0, visionOS 1.0, *)
 extension FocusFlowActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
@@ -31,3 +31,4 @@ extension FocusFlowActivityAttributes: ActivityAttributes {
     }
 }
 #endif
+

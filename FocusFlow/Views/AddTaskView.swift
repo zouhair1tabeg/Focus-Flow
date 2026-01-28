@@ -14,6 +14,7 @@ struct AddTaskView: View {
     @State private var hasDuration: Bool = true
     @State private var duration: Int = 30
     @State private var scheduledDate: Date = Date()
+    @State private var hasTime: Bool = false
     
     @FocusState private var isTitleFocused: Bool // Pour gérer le focus sur Mac
     
@@ -72,8 +73,14 @@ struct AddTaskView: View {
                 }
                 
                 Spacer()
-                DatePicker("Le", selection: $scheduledDate, displayedComponents: .date)
-                    .labelsHidden()
+                
+                VStack(alignment: .trailing) {
+                    Toggle("Définir une heure", isOn: $hasTime)
+                        .labelsHidden()
+                    
+                    DatePicker("Le", selection: $scheduledDate, displayedComponents: hasTime ? [.date, .hourAndMinute] : .date)
+                        .labelsHidden()
+                }
             }
             
             Spacer()
@@ -111,12 +118,18 @@ struct AddTaskView: View {
             details: details,
             priority: priority,
             estimatedDuration: hasDuration ? duration : nil,
-            scheduledDate: scheduledDate
+            scheduledDate: scheduledDate,
+            hasTime: hasTime
         )
         modelContext.insert(newTask)
         do {
             try modelContext.save()
             print("DEBUG: Sauvegarde OK")
+            
+            if hasTime {
+                NotificationManager.shared.scheduleNotification(for: newTask)
+            }
+            
             dismiss()
         } catch {
             print("DEBUG: Erreur: \(error)")
