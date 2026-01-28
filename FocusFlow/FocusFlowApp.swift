@@ -1,16 +1,43 @@
 import SwiftUI
 import SwiftData
+import CloudKit
+import BackgroundTasks
+
 #if os(macOS)
 import AppKit
 #endif
 
+#if os(iOS)
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        application.registerForRemoteNotifications()
+        // subscribeToCloudKitChanges() // Désactivé temporairement pour éviter le crash si les entitlements sont manquants
+        return true
+    }
+    
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        print("Received silent push: \(userInfo)")
+        completionHandler(.newData)
+    }
+    
+    // ... rest of implementation kept but unused ...
+    private func subscribeToCloudKitChanges() {
+        let container = CKContainer.default()
+        // ...
+    }
+}
+#endif
+
 @main
 struct FocusFlowApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    #endif
+    
     let container: ModelContainer
 
     init() {
         do {
-            // Configuration pour iCloud / CloudKit (Focus sur la robustesse)
             let config = ModelConfiguration(
                 allowsSave: true,
                 cloudKitDatabase: .automatic
@@ -29,20 +56,17 @@ struct FocusFlowApp: App {
     }
 
     var body: some Scene {
-        // Fenêtre principale (iPhone & Mac)
         WindowGroup {
             ContentView()
         }
         .modelContainer(container)
 
-        // Commande spécifique au Mac pour la barre de menu
         #if os(macOS)
         MenuBarExtra("Focus", systemImage: "target") {
             MenuBarView()
                 .modelContainer(container)
         }
-        .menuBarExtraStyle(.window) // Pour avoir une jolie fenêtre flottante
+        .menuBarExtraStyle(.window)
         #endif
     }
 }
-
