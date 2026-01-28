@@ -46,12 +46,23 @@ struct AnalyticsView: View {
                 ShareSheet(activityItems: [url])
             }
         }
+        .alert("Bilan Vide", isPresented: $showEmptyAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Aucune donnée à exporter pour cette semaine.")
+        }
     }
     
     @State private var pdfURL: URL?
     @State private var showShareSheet = false
+    @State private var showEmptyAlert = false
 
     func exportPDF() {
+        if tasks.isEmpty {
+            showEmptyAlert = true
+            return
+        }
+        
         let reportView = WeeklyReportView(tasks: tasks)
         // Set fixed size for PDF context
         let renderer = ImageRenderer(content: reportView)
