@@ -43,3 +43,18 @@ final class Category {
         self.tasks = []
     }
 }
+
+@Model
+final class PrayerRecord {
+    @Attribute(.unique) var id: UUID = UUID()
+    var date: Date = Date() // Represents the day (stripped time)
+    var prayerName: String = ""
+    var isCompleted: Bool = false
+    
+    init(date: Date, prayerName: String, isCompleted: Bool = false) {
+        self.id = UUID()
+        self.date = Calendar.current.startOfDay(for: date)
+        self.prayerName = prayerName
+        self.isCompleted = isCompleted
+    }
+}

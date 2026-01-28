@@ -26,6 +26,9 @@ struct SidebarView: View {
                 NavigationLink(value: "All") {
                     Label("Toutes les tâches", systemImage: "tray.full")
                 }
+                NavigationLink(value: "Prayers") {
+                    Label("Horaires de Prière", systemImage: "moon.stars.fill")
+                }
             }
             
             Section("Catégories") {

@@ -16,6 +16,8 @@ struct ContentView: View {
                         CategorySettingsView()
                     } else if filter == "Scheduled" {
                         CalendarView()
+                    } else if filter == "Prayers" {
+                        PrayerScheduleView()
                     } else {
                         TaskListView(filter: filter)
                     }

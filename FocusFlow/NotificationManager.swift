@@ -73,4 +73,37 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [task.id.uuidString])
         print("Notification cancelled for \(task.title)")
     }
+    
+    func schedulePrayerNotification(prayerName: String, date: Date, playSound: Bool) {
+        let content = UNMutableNotificationContent()
+        content.title = "Heure de la prière"
+        content.body = "C'est l'heure de \(prayerName)"
+        
+        if playSound {
+            if Bundle.main.path(forResource: "adhan", ofType: "mp3") != nil {
+                content.sound = UNNotificationSound(named: UNNotificationSoundName("adhan.mp3"))
+            } else {
+                content.sound = .default
+            }
+        } else {
+            content.sound = .default
+        }
+        
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        
+        let id = "prayer-\(prayerName)-\(date.timeIntervalSince1970)"
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+        
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error = error {
+                print("Error scheduling prayer notification: \(error)")
+            }
+        }
+    }
+    
+    func cancelPrayerNotification(prayerName: String, date: Date) {
+        let id = "prayer-\(prayerName)-\(date.timeIntervalSince1970)"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+    }
 }
