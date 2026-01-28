@@ -15,7 +15,9 @@ class LocationManager: NSObject, CLLocationManagerDelegate {
     }
     
     func requestLocation() {
+        #if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
         locationManager.requestWhenInUseAuthorization()
+        #endif
         locationManager.startUpdatingLocation()
     }
     
@@ -31,8 +33,14 @@ class LocationManager: NSObject, CLLocationManagerDelegate {
     
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         self.authorizationStatus = manager.authorizationStatus
+        #if os(macOS)
+        if authorizationStatus == .authorized {
+            manager.startUpdatingLocation()
+        }
+        #else
         if authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways {
             manager.startUpdatingLocation()
         }
+        #endif
     }
 }
