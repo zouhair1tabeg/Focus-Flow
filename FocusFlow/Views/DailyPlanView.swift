@@ -6,6 +6,7 @@ struct DailyPlanView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Query private var dailyTasks: [TaskItem]
+    @Query private var userProgressRecords: [UserProgress]
     
     @State private var showingAddTask = false
     @State private var taskToDelete: TaskItem?
@@ -121,6 +122,10 @@ struct DailyPlanView: View {
         
         if task.isCompleted {
             NotificationManager.shared.cancelNotification(for: task)
+            // Gamification
+            if let progress = userProgressRecords.first {
+                GamificationManager.shared.completeTask(task: task, userProgress: progress)
+            }
         }
         
         try? modelContext.save()

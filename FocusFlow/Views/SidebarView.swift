@@ -7,9 +7,64 @@ struct SidebarView: View {
     @Query(sort: \Category.name) private var categories: [Category]
     @State private var showingAddCategory = false
     @State private var newCategoryName = ""
+    
+    @Query private var userProgressRecords: [UserProgress]
+    
+    private var currentUserProgress: UserProgress? {
+        userProgressRecords.first
+    }
 
     var body: some View {
         List(selection: $selectedFilter) {
+            // Gamification Header
+            Section {
+                if let progress = currentUserProgress {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(GamificationManager.shared.getLevel(xp: progress.totalXP))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        
+                        HStack {
+                            Text("XP: \(progress.totalXP)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if progress.currentStreak > 0 {
+                                Text("🔥 \(progress.currentStreak) jours")
+                                    .font(.caption)
+                                    .bold()
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                        
+                        // Simple Progress Bar
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                Rectangle()
+                                    .frame(width: geometry.size.width, height: 6)
+                                    .opacity(0.3)
+                                    .foregroundColor(.gray)
+                                
+                                Rectangle()
+                                    .frame(width: min(CGFloat(GamificationManager.shared.getLevelProgress(xp: progress.totalXP)) * geometry.size.width, geometry.size.width), height: 6)
+                                    .foregroundColor(.accentColor)
+                            }
+                            .cornerRadius(3)
+                        }
+                        .frame(height: 6)
+                    }
+                    .padding(.vertical, 4)
+                } else {
+                    Text("Loading Profile...")
+                        .font(.caption)
+                        .onAppear {
+                            if userProgressRecords.isEmpty {
+                                modelContext.insert(UserProgress())
+                            }
+                        }
+                }
+            }
+            
             Section("Filters") {
                 NavigationLink(value: "Today") {
                     Label("Aujourd'hui", systemImage: "sun.max")
@@ -28,6 +83,9 @@ struct SidebarView: View {
                 }
                 NavigationLink(value: "Prayers") {
                     Label("Horaires de Prière", systemImage: "moon.stars.fill")
+                }
+                NavigationLink(value: "Analytics") {
+                    Label("Analyses", systemImage: "chart.bar.xaxis")
                 }
             }
             

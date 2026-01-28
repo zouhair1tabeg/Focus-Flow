@@ -18,6 +18,8 @@ struct ContentView: View {
                         CalendarView()
                     } else if filter == "Prayers" {
                         PrayerScheduleView()
+                    } else if filter == "Analytics" {
+                        AnalyticsView()
                     } else {
                         TaskListView(filter: filter)
                     }

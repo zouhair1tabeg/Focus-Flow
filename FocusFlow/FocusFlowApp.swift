@@ -42,7 +42,7 @@ struct FocusFlowApp: App {
                 allowsSave: true,
                 cloudKitDatabase: .automatic
             )
-            container = try ModelContainer(for: TaskItem.self, Category.self, PrayerRecord.self, configurations: config)
+            container = try ModelContainer(for: TaskItem.self, Category.self, PrayerRecord.self, UserProgress.self, configurations: config)
             
             #if os(macOS)
             NSApplication.shared.setActivationPolicy(.regular)

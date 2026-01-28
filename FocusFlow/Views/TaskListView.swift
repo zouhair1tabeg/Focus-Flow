@@ -9,19 +9,39 @@ struct TaskListView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tasks: [TaskItem]
+    @Query private var userProgressRecords: [UserProgress]
     
     @State private var showingAddTask = false
     @State private var taskToDelete: TaskItem?
     @State private var showingDeleteAlert = false
+    @State private var blockingTask: TaskItem?
+    @State private var showingDependencyAlert = false
     
     // Calendar State
     @State private var selectedDate: Date = Date()
-    
+
     var sortedTasks: [TaskItem] {
-        tasks.sorted { t1, t2 in
+        let hour = Calendar.current.component(.hour, from: Date())
+        
+        return tasks.sorted { t1, t2 in
+            // Always sort non-completed first
             if t1.isCompleted != t2.isCompleted {
                 return !t1.isCompleted
             }
+            
+            // Smart Sort Logic
+            // Morning (8h-12h): Crucial (Priority 1) First
+            if hour >= 8 && hour < 12 {
+                if t1.priority != t2.priority { return t1.priority < t2.priority }
+            } 
+            // Afternoon (12h-18h): Shortest Duration First
+            else if hour >= 12 && hour < 18 {
+                let d1 = t1.estimatedDuration ?? 999
+                let d2 = t2.estimatedDuration ?? 999
+                if d1 != d2 { return d1 < d2 }
+            }
+            
+            // Fallback
             if t1.priority != t2.priority {
                 return t1.priority < t2.priority
             }
@@ -173,6 +193,11 @@ struct TaskListView: View {
         } message: { task in
             Text("Voulez-vous vraiment supprimer '\(task.title)' ?")
         }
+        .alert("Tâche Bloquée", isPresented: $showingDependencyAlert, presenting: blockingTask) { task in
+            Button("OK", role: .cancel) { }
+        } message: { task in
+            Text("Impossible de terminer '\(task.title)' car certaines sous-tâches ne sont pas terminées.")
+        }
     }
     
     private func toggleTaskCompletion(_ task: TaskItem) {
@@ -188,12 +213,27 @@ struct TaskListView: View {
         }
 #endif
         
+        // Dependency Check
+        if !task.isCompleted { // User is trying to complete
+            if let subTasks = task.subTasks, !subTasks.isEmpty {
+                 if !subTasks.allSatisfy({ $0.isCompleted }) {
+                     blockingTask = task
+                     showingDependencyAlert = true
+                     return
+                 }
+            }
+        }
+
         withAnimation {
             task.isCompleted.toggle()
         }
         
         if task.isCompleted {
             NotificationManager.shared.cancelNotification(for: task)
+            // Gamification: Award XP
+            if let progress = userProgressRecords.first {
+                GamificationManager.shared.completeTask(task: task, userProgress: progress)
+            }
         }
         
         try? modelContext.save()

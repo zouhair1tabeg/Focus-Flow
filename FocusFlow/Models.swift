@@ -11,10 +11,17 @@ final class TaskItem {
     var isCompleted: Bool = false
     var priority: Int = 2 // 1: Crucial, 2: Important, 3: Secondaire
     var estimatedDuration: Int? = 30 // En minutes (Optionnel)
+    var actualDuration: Int? = nil // Temps réellement passé
     var hasTime: Bool = false
     
     @Relationship(inverse: \Category.tasks)
     var category: Category?
+    
+    @Relationship(inverse: \TaskItem.subTasks)
+    var parentTask: TaskItem?
+    
+    @Relationship(deleteRule: .cascade)
+    var subTasks: [TaskItem]? = []
 
     init(title: String = "", details: String = "", priority: Int = 2, estimatedDuration: Int? = 30, scheduledDate: Date = Date(), hasTime: Bool = false) {
         self.id = UUID()
@@ -26,6 +33,22 @@ final class TaskItem {
         self.priority = priority
         self.estimatedDuration = estimatedDuration
         self.hasTime = hasTime
+    }
+}
+
+@Model
+final class UserProgress {
+    @Attribute(.unique) var id: UUID = UUID()
+    var totalXP: Int = 0
+    var lastTaskCompletionDate: Date?
+    var currentStreak: Int = 0
+    var longestStreak: Int = 0
+    
+    init() {
+        self.id = UUID()
+        self.totalXP = 0
+        self.currentStreak = 0
+        self.longestStreak = 0
     }
 }
 
